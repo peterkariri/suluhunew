@@ -42,3 +42,6 @@ Thumbs.db
 # Uploads / local storage
 storage/
 uploads/
+
+# Local Netlify folder
+.netlify
