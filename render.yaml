@@ -44,7 +44,7 @@ services:
       - key: EMAIL_MODE
         value: mock
 
-keyvalue:
-  - name: suluhu-redis
+  - type: keyvalue
+    name: suluhu-redis
     plan: free
     ipAllowList: []
