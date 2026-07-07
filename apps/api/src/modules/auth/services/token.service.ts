@@ -183,15 +183,17 @@ function hashToken(token: string): string {
 export function toAuthUser(user: {
   id: string;
   email: string;
-  role: AuthUser['role'];
+  role: string;
   status: string;
   mfaEnabled: boolean;
 }): AuthUser {
+  // role/status are plain strings in the DB (SQLite has no enums); brand them to
+  // the domain unions at this single boundary.
   return {
     id: user.id,
     email: user.email,
-    role: user.role,
-    status: user.status,
+    role: user.role as AuthUser['role'],
+    status: user.status as AuthUser['status'],
     mfaEnabled: user.mfaEnabled,
   };
 }

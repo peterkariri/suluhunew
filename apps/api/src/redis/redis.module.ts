@@ -1,41 +1,24 @@
-import { Global, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { Global, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import Redis from 'ioredis';
-import { AppConfigService } from '../config/app-config.service';
+import type Redis from 'ioredis';
+import { InMemoryRedis } from './in-memory-redis';
 import { REDIS_CLIENT } from './redis.constants';
 
 /**
- * Provides a shared ioredis client used for sessions, rate limiting, OTP
- * throttling, and the refresh-token blocklist.
+ * Provides the shared cache client used for OTP throttling, the access-token
+ * blocklist, and health checks.
+ *
+ * To keep the platform runnable with zero infrastructure, this now provides an
+ * in-process {@link InMemoryRedis} rather than connecting to a Redis server.
+ * The provider is typed as ioredis' `Redis` so consumers are unchanged; swap
+ * the factory back to `new Redis(config.redis.url)` to use a real server.
  */
 @Global()
 @Module({
   providers: [
     {
       provide: REDIS_CLIENT,
-      inject: [AppConfigService],
-      useFactory: (config: AppConfigService): Redis => {
-        const logger = new Logger('Redis');
-        const client = new Redis(config.redis.url, {
-          maxRetriesPerRequest: 3,
-          enableReadyCheck: true,
-          retryStrategy: (times) => Math.min(times * 500, 10_000),
-        });
-        let loggedDown = false;
-        client.on('ready', () => {
-          loggedDown = false;
-          logger.log('Connected to Redis');
-        });
-        // Swallow connection errors so a missing Redis doesn't crash the process;
-        // commands will reject and surface as clean errors until it's reachable.
-        client.on('error', (err) => {
-          if (!loggedDown) {
-            logger.error(`Redis unavailable: ${err.message}`);
-            loggedDown = true;
-          }
-        });
-        return client;
-      },
+      useFactory: (): Redis => new InMemoryRedis() as unknown as Redis,
     },
   ],
   exports: [REDIS_CLIENT],

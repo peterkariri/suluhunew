@@ -8,6 +8,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/exceptions/app.exception';
+import { toStringArray } from '../../common/json/json-array';
 
 export interface TherapistCard {
   id: string;
@@ -42,8 +43,10 @@ export class DiscoveryService {
       user: { is: { status: UserStatus.ACTIVE, deletedAt: null } },
     };
 
-    if (query.specialty) where.specialties = { has: query.specialty };
-    if (query.language) where.languages = { has: query.language };
+    // NOTE: specialties/languages are JSON arrays under SQLite, which has no
+    // scalar-list operators (`has`/`hasSome`). We filter those in application
+    // code below. `contains` is case-insensitive by default on SQLite for
+    // ASCII, so no `mode: 'insensitive'` (unsupported on SQLite) is needed.
     if (query.gender) where.gender = query.gender;
     if (query.minPrice != null || query.maxPrice != null) {
       where.sessionRateKsh = {
@@ -54,26 +57,33 @@ export class DiscoveryService {
     if (query.q) {
       const q = query.q;
       where.OR = [
-        { title: { contains: q, mode: 'insensitive' } },
-        { bio: { contains: q, mode: 'insensitive' } },
-        { user: { is: { firstName: { contains: q, mode: 'insensitive' } } } },
-        { user: { is: { lastName: { contains: q, mode: 'insensitive' } } } },
+        { title: { contains: q } },
+        { bio: { contains: q } },
+        { user: { is: { firstName: { contains: q } } } },
+        { user: { is: { lastName: { contains: q } } } },
       ];
     }
 
     const orderBy = this.orderBy(query.sort);
     const skip = (query.page - 1) * query.pageSize;
 
-    const [rows, totalItems] = await this.prisma.$transaction([
-      this.prisma.therapistProfile.findMany({
-        where,
-        orderBy,
-        skip,
-        take: query.pageSize,
-        include: { user: { select: { firstName: true, lastName: true } } },
-      }),
-      this.prisma.therapistProfile.count({ where }),
-    ]);
+    // Fetch all rows matching the DB-level predicate, then apply the JSON-array
+    // filters and paginate in memory. The approved-therapist set is small, so
+    // this is fine while the platform runs on a local SQLite file.
+    const allRows = await this.prisma.therapistProfile.findMany({
+      where,
+      orderBy,
+      include: { user: { select: { firstName: true, lastName: true } } },
+    });
+
+    const matched = allRows.filter((r) => {
+      if (query.specialty && !toStringArray(r.specialties).includes(query.specialty)) return false;
+      if (query.language && !toStringArray(r.languages).includes(query.language)) return false;
+      return true;
+    });
+
+    const totalItems = matched.length;
+    const rows = matched.slice(skip, skip + query.pageSize);
 
     const items = rows.map((r) => this.toCard(r));
     const totalPages = Math.max(1, Math.ceil(totalItems / query.pageSize));
@@ -137,8 +147,8 @@ export class DiscoveryService {
     id: string;
     title: string | null;
     gender: string | null;
-    specialties: string[];
-    languages: string[];
+    specialties: unknown;
+    languages: unknown;
     yearsExperience: number | null;
     sessionRateKsh: number | null;
     ratingAvg: number;
@@ -153,8 +163,8 @@ export class DiscoveryService {
       lastName: row.user.lastName,
       title: row.title,
       gender: row.gender,
-      specialties: row.specialties,
-      languages: row.languages,
+      specialties: toStringArray(row.specialties),
+      languages: toStringArray(row.languages),
       yearsExperience: row.yearsExperience,
       sessionRateKsh: row.sessionRateKsh,
       ratingAvg: row.ratingAvg,

@@ -22,14 +22,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   async onModuleInit(): Promise<void> {
     try {
       await this.$connect();
-      this.logger.log('Connected to PostgreSQL');
+      this.logger.log('Connected to database (SQLite)');
     } catch (error) {
-      // Don't crash the whole app if the DB isn't up yet (e.g. local dev before
-      // a database is provisioned). Log clearly and retry in the background so
-      // the API and its health probes still boot; DB-backed routes return a
-      // clean error until the connection succeeds.
+      // Don't crash the whole app if the DB isn't reachable yet. Log clearly and
+      // retry in the background so the API and its health probes still boot;
+      // DB-backed routes return a clean error until the connection succeeds.
       this.logger.error(
-        `Could not connect to PostgreSQL on boot: ${(error as Error).message}. Retrying in background…`,
+        `Could not connect to the database on boot: ${(error as Error).message}. Retrying in background…`,
       );
       void this.retryConnect();
     }
@@ -40,7 +39,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     await new Promise((resolve) => setTimeout(resolve, delayMs));
     try {
       await this.$connect();
-      this.logger.log('Connected to PostgreSQL (after retry)');
+      this.logger.log('Connected to database (after retry)');
     } catch {
       if (attempt < 50) void this.retryConnect(attempt + 1);
     }

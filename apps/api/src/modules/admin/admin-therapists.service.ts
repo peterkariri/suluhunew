@@ -6,6 +6,7 @@ import {
 } from '@suluhu/shared';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { parseJson, serializeJson, toStringArray } from '../../common/json/json-array';
 import { AppException } from '../../common/exceptions/app.exception';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -58,9 +59,9 @@ export class AdminTherapistsService {
       email: r.user.email,
       phone: r.user.phone,
       title: r.title,
-      specialties: r.specialties,
+      specialties: toStringArray(r.specialties),
       cpbLicenseNumber: r.cpbLicenseNumber,
-      cpbCheck: r.cpbCheckResult,
+      cpbCheck: parseJson(r.cpbCheckResult),
       verificationStatus: r.verificationStatus,
       submittedAt: r.submittedAt?.toISOString() ?? null,
     }));
@@ -96,13 +97,13 @@ export class AdminTherapistsService {
       title: r.title,
       gender: r.gender,
       bio: r.bio,
-      specialties: r.specialties,
-      languages: r.languages,
+      specialties: toStringArray(r.specialties),
+      languages: toStringArray(r.languages),
       yearsExperience: r.yearsExperience,
       sessionRateKsh: r.sessionRateKsh,
       cpbLicenseNumber: r.cpbLicenseNumber,
       cpbExpiry: r.cpbExpiry?.toISOString() ?? null,
-      cpbCheck: r.cpbCheckResult,
+      cpbCheck: parseJson(r.cpbCheckResult),
       verificationStatus: r.verificationStatus,
       submittedAt: r.submittedAt?.toISOString() ?? null,
       reviewedAt: r.reviewedAt?.toISOString() ?? null,
@@ -127,7 +128,7 @@ export class AdminTherapistsService {
     const status = decisionToStatus[input.decision];
 
     // On approval, re-run the CPB check as a final gate and store the result.
-    let cpbResult = profile.cpbCheckResult as unknown;
+    let cpbResult: unknown = parseJson(profile.cpbCheckResult);
     if (input.decision === 'APPROVE' && profile.cpbLicenseNumber) {
       const result = await this.cpb.verify({
         licenseNumber: profile.cpbLicenseNumber,
@@ -148,7 +149,7 @@ export class AdminTherapistsService {
         reviewedAt: new Date(),
         reviewedById: adminId,
         rejectionReason: input.decision === 'APPROVE' ? null : (input.reason ?? null),
-        cpbCheckResult: cpbResult as object,
+        cpbCheckResult: serializeJson(cpbResult),
       },
     });
 

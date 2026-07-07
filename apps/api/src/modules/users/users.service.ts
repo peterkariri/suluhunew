@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UserRole } from '@suluhu/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { toStringArray } from '../../common/json/json-array';
 import { PhiCryptoService } from '../../common/crypto/phi-crypto.service';
 import { AppException } from '../../common/exceptions/app.exception';
 
@@ -74,8 +75,8 @@ export class UsersService {
         ? {
             cpbLicenseNumber: user.therapistProfile.cpbLicenseNumber,
             verificationStatus: user.therapistProfile.verificationStatus,
-            specialties: user.therapistProfile.specialties,
-            languages: user.therapistProfile.languages,
+            specialties: toStringArray(user.therapistProfile.specialties),
+            languages: toStringArray(user.therapistProfile.languages),
             sessionRateKsh: user.therapistProfile.sessionRateKsh,
             bio: user.therapistProfile.bio,
           }

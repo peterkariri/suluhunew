@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { Paginated } from '@suluhu/shared';
-import type { ClinicalAlertStatus, Prisma } from '@prisma/client';
+import type { ClinicalAlertStatus, Paginated } from '@suluhu/shared';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/exceptions/app.exception';
 import { AuditService } from '../audit/audit.service';
