@@ -1,3 +1,14 @@
+# Netlify deployment for the Suluhu web app (Next.js).
+#
+# REQUIRED build-time env var (set in Netlify → Site settings → Environment
+# variables). NEXT_PUBLIC_* values are baked into the client bundle at BUILD
+# time, so it must be present when the site is built, not just at runtime:
+#
+#   NEXT_PUBLIC_API_URL = https://<your-api-host>/   (wherever the API runs)
+#
+# If this is missing, the web app falls back to http://localhost:4000, and every
+# API call from the deployed site fails ("Unable to create account", etc.).
+# Do NOT include a trailing slash or the /api/v1 suffix — the client adds it.
 [build]
   command = "npm run build:packages && npm run build -w @suluhu/web"
   publish = "apps/web/.next"

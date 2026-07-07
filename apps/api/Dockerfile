@@ -26,17 +26,20 @@ RUN npm run -w @suluhu/shared build \
 FROM node:20-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-RUN apk add --no-cache openssl tini \
-  && addgroup -S suluhu && adduser -S suluhu -G suluhu
+# Runs as root so the SQLite file's directory (a mounted volume or /tmp) is
+# writable regardless of mount ownership. Acceptable for this single-container
+# deploy; switch to a non-root user + owned writable volume if hardening.
+RUN apk add --no-cache openssl tini
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 COPY --from=build /app/packages/shared/package.json ./packages/shared/package.json
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 COPY --from=build /app/apps/api/package.json ./apps/api/package.json
 COPY --from=build /app/apps/api/prisma ./apps/api/prisma
-USER suluhu
 EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD wget -qO- http://localhost:4000/api/v1/health/live || exit 1
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["node", "apps/api/dist/main.js"]
+# Apply pending migrations (creates the SQLite schema on first boot / fresh
+# disk), then start the API.
+CMD ["sh", "-c", "cd apps/api && npx prisma migrate deploy && node dist/main.js"]
