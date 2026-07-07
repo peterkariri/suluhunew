@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { serializeJson } from '../../common/json/json-array';
 
 export interface AuditEntry {
   userId?: string | null;
@@ -35,7 +36,7 @@ export class AuditService {
           phiAccessed: entry.phiAccessed ?? false,
           ipAddress: entry.ipAddress ?? null,
           userAgent: entry.userAgent ?? null,
-          metadata: (entry.metadata as object) ?? undefined,
+          metadata: entry.metadata ? serializeJson(entry.metadata) : null,
         },
       });
     } catch (error) {

@@ -100,6 +100,13 @@ export const RiskLevel = {
 } as const;
 export type RiskLevel = (typeof RiskLevel)[keyof typeof RiskLevel];
 
+export const ClinicalAlertStatus = {
+  OPEN: 'OPEN',
+  ACKNOWLEDGED: 'ACKNOWLEDGED',
+  RESOLVED: 'RESOLVED',
+} as const;
+export type ClinicalAlertStatus = (typeof ClinicalAlertStatus)[keyof typeof ClinicalAlertStatus];
+
 export const NotificationChannel = {
   SMS: 'SMS',
   EMAIL: 'EMAIL',

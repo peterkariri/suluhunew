@@ -6,6 +6,7 @@ import {
 } from '@suluhu/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/exceptions/app.exception';
+import { fromStringArray, parseJson, serializeJson } from '../../common/json/json-array';
 import { AuditService } from '../audit/audit.service';
 import {
   CPB_VERIFICATION_PROVIDER,
@@ -64,8 +65,8 @@ export class TherapistsService {
         title: input.title,
         gender: input.gender,
         bio: input.bio,
-        specialties: input.specialties,
-        languages: input.languages,
+        specialties: fromStringArray(input.specialties),
+        languages: fromStringArray(input.languages),
         yearsExperience: input.yearsExperience,
         sessionRateKsh: input.sessionRateKsh,
         verificationStatus: TherapistVerificationStatus.IN_REVIEW,
@@ -73,7 +74,7 @@ export class TherapistsService {
         reviewedAt: null,
         rejectionReason: null,
         cpbVerifiedAt: new Date(),
-        cpbCheckResult: cpbResult as object,
+        cpbCheckResult: serializeJson(cpbResult),
       },
     });
 
@@ -100,7 +101,7 @@ export class TherapistsService {
       submittedAt: profile.submittedAt?.toISOString() ?? null,
       reviewedAt: profile.reviewedAt?.toISOString() ?? null,
       rejectionReason: profile.rejectionReason,
-      cpbCheck: profile.cpbCheckResult,
+      cpbCheck: parseJson(profile.cpbCheckResult),
       checklist: {
         credentialsSubmitted,
         availabilitySet: availabilityCount > 0,

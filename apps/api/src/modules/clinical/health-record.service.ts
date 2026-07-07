@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AppointmentStatus, UserRole, type AuthUser } from '@suluhu/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { toStringArray } from '../../common/json/json-array';
 import { AppException } from '../../common/exceptions/app.exception';
 import { AuditService } from '../audit/audit.service';
 import { ClinicalAccessService } from './clinical-access.service';
@@ -104,7 +105,7 @@ export class HealthRecordService {
         completed: a.status === AppointmentStatus.COMPLETED,
       })),
       treatmentPlan: plan
-        ? { goals: plan.goals, interventions: plan.interventions, status: plan.status }
+        ? { goals: toStringArray(plan.goals), interventions: toStringArray(plan.interventions), status: plan.status }
         : null,
       openAlerts: openAlerts.map((al) => ({
         id: al.id,

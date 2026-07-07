@@ -10,6 +10,7 @@ import {
 } from '@suluhu/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AppException } from '../../common/exceptions/app.exception';
+import { fromStringArray, serializeJson, toStringArray } from '../../common/json/json-array';
 import { AuditService } from '../audit/audit.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AppConfigService } from '../../config/app-config.service';
@@ -61,12 +62,12 @@ export class IntakeService {
         riskLevel: scores.riskLevel,
         crisisFlag: scores.crisisFlag,
         primaryConcern: input.primaryConcern ?? null,
-        recommendedSpecialties,
-        answers: {
+        recommendedSpecialties: fromStringArray(recommendedSpecialties),
+        answers: serializeJson({
           phq9Answers: input.phq9Answers,
           gad7Answers: input.gad7Answers,
           cageAnswers: input.cageAnswers,
-        },
+        }),
         aiSummary,
       },
     });
@@ -113,7 +114,8 @@ export class IntakeService {
       orderBy: { completedAt: 'desc' },
     });
     if (!assessment) return { assessment: null, matches: [] as TherapistMatch[] };
-    const matches = await this.findMatches(assessment.recommendedSpecialties);
+    const recommendedSpecialties = toStringArray(assessment.recommendedSpecialties);
+    const matches = await this.findMatches(recommendedSpecialties);
     return {
       assessment: {
         id: assessment.id,
@@ -122,7 +124,7 @@ export class IntakeService {
         cageScore: assessment.cageScore,
         riskLevel: assessment.riskLevel,
         crisisFlag: assessment.crisisFlag,
-        recommendedSpecialties: assessment.recommendedSpecialties,
+        recommendedSpecialties,
         aiSummary: assessment.aiSummary,
         completedAt: assessment.completedAt.toISOString(),
       },
@@ -153,17 +155,20 @@ export class IntakeService {
         deletedAt: null,
         verificationStatus: TherapistVerificationStatus.APPROVED,
         user: { is: { status: UserStatus.ACTIVE } },
-        ...(specialties.length ? { specialties: { hasSome: specialties } } : {}),
       },
       orderBy: { ratingAvg: 'desc' },
-      take: 3,
       include: { user: { select: { firstName: true, lastName: true } } },
     });
-    return rows.map((r) => ({
+    // specialties is a JSON array under SQLite (no `hasSome` operator), so we
+    // match on overlap in application code, then take the top 3 by rating.
+    const matched = specialties.length
+      ? rows.filter((r) => toStringArray(r.specialties).some((s) => specialties.includes(s)))
+      : rows;
+    return matched.slice(0, 3).map((r) => ({
       id: r.id,
       name: `${r.user.firstName} ${r.user.lastName}`.trim(),
       title: r.title,
-      specialties: r.specialties,
+      specialties: toStringArray(r.specialties),
       sessionRateKsh: r.sessionRateKsh,
       ratingAvg: r.ratingAvg,
     }));

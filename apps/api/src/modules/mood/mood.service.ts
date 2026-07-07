@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { MoodEntryInput } from '@suluhu/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { fromStringArray, toStringArray } from '../../common/json/json-array';
 import { PhiCryptoService } from '../../common/crypto/phi-crypto.service';
 
 @Injectable()
@@ -16,7 +17,7 @@ export class MoodService {
         patientId,
         moodScore: input.moodScore,
         noteEnc: input.note?.trim() ? this.phi.encrypt(input.note.trim()) : null,
-        tags: input.tags,
+        tags: fromStringArray(input.tags),
         loggedAt: input.loggedAt ? new Date(input.loggedAt) : new Date(),
       },
     });
@@ -43,14 +44,14 @@ export class MoodService {
     id: string;
     moodScore: number;
     noteEnc: string | null;
-    tags: string[];
+    tags: unknown;
     loggedAt: Date;
   }) {
     return {
       id: entry.id,
       moodScore: entry.moodScore,
       note: entry.noteEnc ? this.phi.decrypt(entry.noteEnc) : '',
-      tags: entry.tags,
+      tags: toStringArray(entry.tags),
       loggedAt: entry.loggedAt.toISOString(),
     };
   }

@@ -196,7 +196,7 @@ export class AnalyticsService {
     pageSize: number;
   }): Promise<Paginated<unknown>> {
     const where: Prisma.AuditLogWhereInput = params.action
-      ? { action: { contains: params.action, mode: 'insensitive' } }
+      ? { action: { contains: params.action } }
       : {};
     const skip = (params.page - 1) * params.pageSize;
     const [rows, totalItems] = await this.prisma.$transaction([

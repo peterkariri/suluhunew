@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type AuthUser, type TreatmentPlanInput } from '@suluhu/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { fromStringArray, toStringArray } from '../../common/json/json-array';
 import { PhiCryptoService } from '../../common/crypto/phi-crypto.service';
 import { AppException } from '../../common/exceptions/app.exception';
 import { AuditService } from '../audit/audit.service';
@@ -38,8 +39,8 @@ export class TreatmentPlansService {
       where: { patientId: input.patientId, therapistId: therapistUserId },
     });
     const data = {
-      goals: input.goals,
-      interventions: input.interventions,
+      goals: fromStringArray(input.goals),
+      interventions: fromStringArray(input.interventions),
       reviewDate: input.reviewDate ? new Date(input.reviewDate) : null,
       status: input.status,
       summaryEnc: input.summary?.trim() ? this.phi.encrypt(input.summary.trim()) : null,
@@ -72,8 +73,8 @@ export class TreatmentPlansService {
 
   private toView(plan: {
     id: string;
-    goals: string[];
-    interventions: string[];
+    goals: unknown;
+    interventions: unknown;
     reviewDate: Date | null;
     status: string;
     summaryEnc: string | null;
@@ -81,8 +82,8 @@ export class TreatmentPlansService {
   }): TreatmentPlanView {
     return {
       id: plan.id,
-      goals: plan.goals,
-      interventions: plan.interventions,
+      goals: toStringArray(plan.goals),
+      interventions: toStringArray(plan.interventions),
       reviewDate: plan.reviewDate?.toISOString() ?? null,
       status: plan.status,
       summary: plan.summaryEnc ? this.phi.decrypt(plan.summaryEnc) : '',

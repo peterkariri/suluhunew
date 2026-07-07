@@ -4,7 +4,8 @@
  *
  * Run: `npm run db:seed`
  */
-import { PrismaClient, UserRole, UserStatus } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
+import { UserRole, UserStatus } from '@suluhu/shared';
 import bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
@@ -79,8 +80,9 @@ async function main(): Promise<void> {
         title: 'Counselling Psychologist',
         gender: 'MALE',
         yearsExperience: 8,
-        specialties: ['ANXIETY', 'DEPRESSION', 'TRAUMA_PTSD'],
-        languages: ['English', 'Swahili'],
+        // JSON-encoded string[] (SQLite has no scalar-list columns).
+        specialties: JSON.stringify(['ANXIETY', 'DEPRESSION', 'TRAUMA_PTSD']),
+        languages: JSON.stringify(['English', 'Swahili']),
         bio: 'Licensed counselling psychologist based in Eldoret with eight years of experience supporting adults through anxiety, depression and trauma using evidence-based approaches.',
         sessionRateKsh: 2500,
       },

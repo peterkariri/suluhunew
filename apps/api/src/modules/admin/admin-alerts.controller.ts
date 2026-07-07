@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { UserRole, paginationQuerySchema, uuidSchema } from '@suluhu/shared';
-import { ClinicalAlertStatus } from '@prisma/client';
+import { ClinicalAlertStatus, UserRole, paginationQuerySchema, uuidSchema } from '@suluhu/shared';
 import { z } from 'zod';
 import type { Request } from 'express';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
