@@ -38,6 +38,27 @@ export function dashboardPathForRole(role: UserRole): string {
   }
 }
 
+/** Route prefixes owned by a specific role (enforced client-side by AppShell). */
+const ROLE_OWNED_PREFIXES: Record<string, UserRole[]> = {
+  '/admin': ['ADMIN', 'SUPER_ADMIN'],
+  '/therapist': ['THERAPIST'],
+  '/patient': ['PATIENT'],
+};
+
+/**
+ * Whether `role` may view `pathname`. Role-owned areas (/admin, /therapist,
+ * /patient) are restricted to their role; everything else (e.g. /settings) is
+ * shared across authenticated users.
+ */
+export function isRouteAllowedForRole(pathname: string, role: UserRole): boolean {
+  for (const [prefix, roles] of Object.entries(ROLE_OWNED_PREFIXES)) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      return roles.includes(role);
+    }
+  }
+  return true;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');

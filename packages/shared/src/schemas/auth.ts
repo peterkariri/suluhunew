@@ -1,6 +1,12 @@
 import { z } from 'zod';
-import { UserRole, VerificationPurpose } from '../enums';
-import { emailSchema, kenyanPhoneSchema, localeSchema, passwordSchema } from './common';
+import { UserRole, UserStatus, VerificationPurpose } from '../enums';
+import {
+  emailSchema,
+  kenyanPhoneSchema,
+  localeSchema,
+  paginationQuerySchema,
+  passwordSchema,
+} from './common';
 
 /** Self-registration is limited to patients and therapists (admins are provisioned). */
 export const registrableRoleSchema = z.enum([UserRole.PATIENT, UserRole.THERAPIST]);
@@ -18,6 +24,44 @@ export const registerSchema = z.object({
   }),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/**
+ * Roles an administrator may assign when provisioning an account from the admin
+ * dashboard. SUPER_ADMIN is never assignable through the UI (bootstrap only);
+ * assigning ADMIN is additionally restricted to super-admins in the service.
+ */
+export const manageableRoleSchema = z.enum([
+  UserRole.PATIENT,
+  UserRole.THERAPIST,
+  UserRole.ADMIN,
+]);
+export type ManageableRole = z.infer<typeof manageableRoleSchema>;
+
+/** Admin-provisioned account creation (no self-service terms/OTP flow). */
+export const adminCreateUserSchema = z.object({
+  firstName: z.string().trim().min(1, 'First name is required').max(80),
+  lastName: z.string().trim().min(1, 'Last name is required').max(80),
+  email: emailSchema,
+  phone: kenyanPhoneSchema,
+  password: passwordSchema,
+  role: manageableRoleSchema,
+  locale: localeSchema,
+});
+export type AdminCreateUserInput = z.infer<typeof adminCreateUserSchema>;
+
+/** Filters for the admin user directory. */
+export const adminListUsersQuerySchema = paginationQuerySchema.extend({
+  role: z.nativeEnum(UserRole).optional(),
+  status: z.nativeEnum(UserStatus).optional(),
+  search: z.string().trim().min(1).max(120).optional(),
+});
+export type AdminListUsersQuery = z.infer<typeof adminListUsersQuerySchema>;
+
+/** Admins may activate or suspend an account (not hard-delete). */
+export const adminUpdateUserStatusSchema = z.object({
+  status: z.enum([UserStatus.ACTIVE, UserStatus.SUSPENDED]),
+});
+export type AdminUpdateUserStatusInput = z.infer<typeof adminUpdateUserStatusSchema>;
 
 export const loginSchema = z.object({
   email: emailSchema,

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { LogOut, Menu, Phone } from 'lucide-react';
 import { BEFRIENDERS_KENYA_HOTLINE } from '@suluhu/shared';
-import { useAuth, dashboardPathForRole } from '@/lib/auth/auth-context';
+import { useAuth, dashboardPathForRole, isRouteAllowedForRole } from '@/lib/auth/auth-context';
 import { useT } from '@/i18n/locale-context';
 import { navForRole } from './nav-config';
 import { LanguageSwitcher } from './language-switcher';
@@ -26,7 +26,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (status === 'unauthenticated') router.replace('/login');
   }, [status, router]);
 
-  if (status !== 'authenticated' || !user) {
+  // Role gate: keep users inside the area their role owns. A patient landing on
+  // /admin (or a therapist on /patient) is bounced to their own dashboard.
+  useEffect(() => {
+    if (status === 'authenticated' && user && !isRouteAllowedForRole(pathname, user.role)) {
+      router.replace(dashboardPathForRole(user.role));
+    }
+  }, [status, user, pathname, router]);
+
+  const roleAllowed = user ? isRouteAllowedForRole(pathname, user.role) : false;
+
+  if (status !== 'authenticated' || !user || !roleAllowed) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-primary-container/30 border-t-primary" />

@@ -50,6 +50,7 @@ const therapistNav: NavItem[] = [
 
 const adminNav: NavItem[] = [
   { labelKey: 'nav.dashboard', href: '/admin', icon: LayoutDashboard },
+  { labelKey: 'nav.users', href: '/admin/users', icon: Users },
   { labelKey: 'nav.onboarding', href: '/admin/onboarding', icon: ClipboardList },
   { labelKey: 'nav.alerts', href: '/admin/alerts', icon: Siren },
   { labelKey: 'nav.content', href: '/admin/content', icon: LibraryBig },

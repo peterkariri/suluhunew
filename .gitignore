@@ -39,6 +39,9 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
+# Claude Code local settings / helpers
+.claude/
+
 # Uploads / local storage
 storage/
 uploads/

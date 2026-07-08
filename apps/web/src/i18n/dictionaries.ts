@@ -58,6 +58,7 @@ export const dictionaries = {
     'nav.revenue': 'Revenue',
     'nav.payouts': 'Payouts',
     'nav.audit': 'Audit log',
+    'nav.users': 'Users',
   },
   sw: {
     'brand.name': 'Kituo cha Tiba cha Suluhu',
@@ -107,6 +108,7 @@ export const dictionaries = {
     'nav.revenue': 'Mapato',
     'nav.payouts': 'Malipo',
     'nav.audit': 'Kumbukumbu',
+    'nav.users': 'Watumiaji',
   },
 } as const;
 
